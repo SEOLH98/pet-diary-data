@@ -1,0 +1,31 @@
+name: 상품 가격 업데이트
+
+on:
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 쿠팡에서 상품·가격 받아오기
+        run: node tools/update-products.js
+        env:
+          COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
+          COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
+          OUT_JSON: products.json
+      - name: 바뀐 목록 올리기
+        run: |
+          git config user.name "price-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add products.json
+          git diff --cached --quiet || git commit -m "상품 가격 업데이트"
+          git push
